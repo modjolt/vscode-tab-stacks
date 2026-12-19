@@ -11,6 +11,14 @@ Group tabs in the tab bar of [VS Code](https://github.com/microsoft/vscode) **1.
 
 [860 people asked for this](https://github.com/microsoft/vscode/issues/100335), in a request open since June 2020 with 165 comments (counted on 2026-12-19). They're called tab stacks here because "editor group" already means a split in VS Code.
 
+**Get it.** Code - OSS 1.151.0 with this mod, next to your VS Code (your settings and extensions are not touched). On Linux x64:
+
+```bash
+curl -fsSL https://github.com/modjolt/vscode-tab-stacks/releases/download/v1/code-oss-tab-stacks-linux-x64.tar.gz | tar xz && ./VSCode-linux-x64/code-oss
+```
+
+[All downloads](https://github.com/modjolt/vscode-tab-stacks/releases/latest): Linux x64, macOS (Intel; on Apple silicon it runs through Rosetta 2) and Windows x64. It is Code - OSS, not Microsoft's build: no Microsoft branding, telemetry or extension marketplace.
+
 **Asked for in** [vscode #100335](https://github.com/microsoft/vscode/issues/100335).
 
 ## Install
