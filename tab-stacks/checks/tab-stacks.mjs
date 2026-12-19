@@ -122,12 +122,8 @@ const names = async () => (await tabs()).map((t) => t.name);
 const tab = async (name) => (await tabs()).find((t) => t.name === name);
 const openFile = async (name) => {
   const row = await until(`no ${name} in the Explorer`, 20, () => box(`[...document.querySelectorAll(".explorer-folders-view .monaco-list-row")].find(r => r.querySelector(".label-name")?.textContent === ${JSON.stringify(name)})`));
-  // Right after the window opens a click can be lost while the Explorer is still settling: click again if needed
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    await click(await box(`[...document.querySelectorAll(".explorer-folders-view .monaco-list-row")].find(r => r.querySelector(".label-name")?.textContent === ${JSON.stringify(name)})`) ?? row);
-    for (let i = 0; i < 20; i++) { if ((await title())?.includes(name)) return; await sleep(250); }
-  }
-  await fail(`${name} did not open`);
+  await click(row);
+  await until(`${name} did not open`, 15, async () => (await title())?.includes(name));
 };
 const menu = async (name, item) => {
   await click(await tabBox(name), { button: "right" });
