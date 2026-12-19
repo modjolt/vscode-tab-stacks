@@ -1,0 +1,107 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "tab-stacks",
+  "title": "Tab stacks: group tabs in the tab bar under a name and a colour, collapse…",
+  "app": "microsoft/vscode",
+  "upstream": "https://github.com/microsoft/vscode",
+  "base": {
+    "ref": "1.151.0",
+    "sha": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "stack",
+      "run": "node \"$MODJOLT_CHECKS/tab-stacks.mjs\" stack",
+      "timeout": 300
+    },
+    {
+      "name": "menu",
+      "run": "node \"$MODJOLT_CHECKS/tab-stacks.mjs\" menu",
+      "timeout": 300
+    },
+    {
+      "name": "stock-tabs",
+      "run": "node \"$MODJOLT_CHECKS/tab-stacks.mjs\" stock",
+      "timeout": 300
+    }
+  ],
+  "files": [
+    "src/vs/workbench/browser/parts/editor/media/multieditortabscontrol.css",
+    "src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts",
+    "src/vs/workbench/browser/parts/editor/tabStacks.ts"
+  ],
+  "guards": [
+    "stock-tabs"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "stack",
+      "menu"
+    ],
+    "guards": [
+      "stock-tabs"
+    ],
+    "on": {
+      "version": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-19"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "content": "5d5b35e29f84abcedddecab5148752d4e39e2b45f13eeebdba00d79dc1cfe7f5",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "stack",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "menu",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "stock-tabs",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-19",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" pnpm install --frozen-lockfile",
+    "test": "npm test",
+    "hints": [],
+    "build": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts"
+  },
+  "hash": "5d5b35e29f84abcedddecab5148752d4e39e2b45f13eeebdba00d79dc1cfe7f5",
+  "listing": {
+    "description": "Tab stacks: group tabs in the tab bar under a name and a colour, collapse…, for microsoft/vscode 1.151.0. Community mod. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "vscode-mod",
+      "vscode",
+      "javascript"
+    ]
+  }
+}

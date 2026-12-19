@@ -1,0 +1,622 @@
+diff --git a/src/vs/workbench/browser/parts/editor/media/multieditortabscontrol.css b/src/vs/workbench/browser/parts/editor/media/multieditortabscontrol.css
+index fb007ec369ccea2e44cee194c7908a00dde5d722..046a55b73fd5ac35baf7076c9838bf232f497b77 100644
+--- a/src/vs/workbench/browser/parts/editor/media/multieditortabscontrol.css
++++ b/src/vs/workbench/browser/parts/editor/media/multieditortabscontrol.css
+@@ -630,3 +630,80 @@
+ .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.last-in-row.drop-target-left:not(.last-tab)::after {
+ 	right: 0;
+ }
++
++/* Tab stacks: tabs under a name and a colour */
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-stack-chip,
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-stack-line {
++	display: none;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-first .tab-stack-chip {
++	display: flex;
++	align-items: center;
++	align-self: center;
++	flex-shrink: 0;
++	height: 18px;
++	max-width: 120px;
++	padding: 0 7px;
++	margin-right: 6px;
++	border-radius: 9px;
++	background-color: var(--tab-stack-color);
++	color: #1f1f1f;
++	font-size: 11px;
++	font-weight: 600;
++	line-height: 18px;
++	white-space: nowrap;
++	overflow: hidden;
++	text-overflow: ellipsis;
++	cursor: pointer;
++	z-index: 8;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-first .tab-stack-chip.unnamed {
++	width: 10px;
++	min-width: 10px;
++	height: 10px;
++	padding: 0;
++	border-radius: 50%;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-member .tab-stack-line {
++	display: block;
++	position: absolute;
++	left: 0;
++	right: 0;
++	bottom: 0;
++	height: 2px;
++	background-color: var(--tab-stack-color);
++	pointer-events: none;
++	z-index: 8;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-hidden {
++	display: none !important;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-collapsed-first {
++	width: auto !important;
++	min-width: 0 !important;
++	max-width: none !important;
++	flex: none !important;
++	padding-left: 6px !important;
++	padding-right: 0 !important;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-collapsed-first > .monaco-icon-label,
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-collapsed-first > .tab-actions {
++	display: none !important;
++}
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-grey { --tab-stack-color: #9aa0a6; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-blue { --tab-stack-color: #6ea0f7; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-red { --tab-stack-color: #f07b72; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-yellow { --tab-stack-color: #f2c94c; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-green { --tab-stack-color: #5fc77a; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-pink { --tab-stack-color: #f38bbf; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-purple { --tab-stack-color: #b794f6; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-cyan { --tab-stack-color: #5ccfd8; }
++.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-stack-orange { --tab-stack-color: #f5a05b; }
+diff --git a/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts b/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts
+index 8351c9a2587def17631bbaea2b444189b746e508..3b171f3cfccec79d1d65646c0d5132f8f62795aa 100644
+--- a/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts
++++ b/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts
+@@ -63,6 +63,7 @@ import { IHostService } from '../../../services/host/browser/host.js';
+ import { BugIndicatingError } from '../../../../base/common/errors.js';
+ import { applyDragImage } from '../../../../base/browser/ui/dnd/dnd.js';
+ import { getEditorsTransferVeto, getGroupTransferVeto } from './editorTransferVeto.js';
++import { ITabStacksService } from './tabStacks.js';
+ 
+ interface IEditorInputLabel {
+ 	readonly editor: EditorInput;
+@@ -187,9 +188,13 @@ export class MultiEditorTabsControl extends EditorTabsControl {
+ 		@IHostService hostService: IHostService,
+ 		@IMenuService menuService: IMenuService,
+ 		@IModelService modelService: IModelService,
++		@ITabStacksService private readonly tabStacksService: ITabStacksService,
+ 	) {
+ 		super(parent, editorPartsView, groupsView, groupView, tabsModel, menuIds, breadcrumbsInHeader, useModernUITabs, contextMenuService, instantiationService, contextKeyService, keybindingService, notificationService, quickInputService, themeService, editorResolverService, hostService, menuService, modelService);
+ 
++		// Tab stacks: draw them again when they change
++		this._register(this.tabStacksService.onDidChange(() => this.redraw()));
++
+ 		// Resolve the correct path library for the OS we are on
+ 		// If we are connected to remote, this accounts for the
+ 		// remote OS.
+@@ -1045,6 +1050,12 @@ export class MultiEditorTabsControl extends EditorTabsControl {
+ 		const tabBorderTopContainer = $('.tab-border-top-container');
+ 		tabContainer.appendChild(tabBorderTopContainer);
+ 
++		// Tab stack: its name on the stack's first tab, and its colour under all of them
++		const tabStackChip = this.createTabStackChip();
++		this.tabStackChips.set(tabContainer, tabStackChip);
++		tabContainer.appendChild(tabStackChip);
++		tabContainer.appendChild($('.tab-stack-line', { 'aria-hidden': true }));
++
+ 		// Tab Editor Label
+ 		const editorLabel = this.tabResourceLabels.create(tabContainer, { hoverTargetOverride: tabContainer });
+ 
+@@ -1851,6 +1862,65 @@ export class MultiEditorTabsControl extends EditorTabsControl {
+ 
+ 		// Selection / active / dirty state
+ 		this.redrawTabSelectedActiveAndDirty(this.groupsView.activeGroup === this.groupView, editor, tabContainer, tabActionBar);
++
++		// Tab stack
++		this.redrawTabStack(editor, tabContainer);
++	}
++
++	// Created on first use: the base class can create tabs before this class's fields are set
++	private _tabStackChips: WeakMap<HTMLElement, HTMLElement> | undefined;
++	private get tabStackChips(): WeakMap<HTMLElement, HTMLElement> {
++		return this._tabStackChips ??= new WeakMap();
++	}
++
++	private createTabStackChip(): HTMLElement {
++		const chip = $('.tab-stack-chip', { role: 'button' });
++
++		// The chip collapses and expands its stack, without opening the tab it sits on
++		for (const eventType of [EventType.MOUSE_DOWN, EventType.MOUSE_UP, EventType.DBLCLICK, EventType.AUXCLICK]) {
++			this._register(addDisposableListener(chip, eventType, e => {
++				if (e.button === 0) {
++					EventHelper.stop(e, true);
++				}
++			}));
++		}
++		this._register(addDisposableListener(chip, EventType.CLICK, e => {
++			EventHelper.stop(e, true);
++			const stack = this.tabStacksService.stacks.find(stack => stack.id === chip.dataset.stack);
++			if (stack) {
++				this.tabStacksService.update(stack, { collapsed: !stack.collapsed });
++			}
++		}));
++
++		return chip;
++	}
++
++	private redrawTabStack(editor: EditorInput, tabContainer: HTMLElement): void {
++		const stack = this.tabStacksService?.stackOf(editor);
++		const first = stack && this.tabsModel.getEditors(EditorsOrder.SEQUENTIAL).find(candidate => this.tabStacksService.stackOf(candidate) === stack) === editor;
++		const chip = this.tabStackChips.get(tabContainer);
++
++		tabContainer.classList.toggle('tab-stack-member', !!stack);
++		tabContainer.classList.toggle('tab-stack-first', !!first);
++		tabContainer.classList.toggle('tab-stack-collapsed-first', !!first && !!stack?.collapsed);
++		tabContainer.classList.toggle('tab-stack-hidden', !!stack?.collapsed && !first);
++		for (const color of ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']) {
++			tabContainer.classList.toggle(`tab-stack-${color}`, stack?.color === color);
++		}
++
++		if (chip) {
++			chip.textContent = first ? stack.name : '';
++			chip.classList.toggle('unnamed', !!first && !stack.name);
++			if (first) {
++				chip.dataset.stack = stack.id;
++				chip.setAttribute('aria-label', stack.collapsed ? localize('expandTabStack', "Expand tab stack {0}", stack.name) : localize('collapseTabStack', "Collapse tab stack {0}", stack.name));
++				chip.setAttribute('aria-expanded', String(!stack.collapsed));
++			} else {
++				delete chip.dataset.stack;
++				chip.removeAttribute('aria-label');
++				chip.removeAttribute('aria-expanded');
++			}
++		}
+ 	}
+ 
+ 	private redrawTabLabel(editor: EditorInput, tabIndex: number, tabContainer: HTMLElement, tabLabelWidget: IResourceLabel, tabLabel: IEditorInputLabel): void {
+diff --git a/src/vs/workbench/browser/parts/editor/tabStacks.ts b/src/vs/workbench/browser/parts/editor/tabStacks.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..60528cc5968274d4c3908a408c35f19b6e11c8da
+--- /dev/null
++++ b/src/vs/workbench/browser/parts/editor/tabStacks.ts
+@@ -0,0 +1,426 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { localize, localize2 } from '../../../../nls.js';
++import { Emitter, Event } from '../../../../base/common/event.js';
++import { Disposable } from '../../../../base/common/lifecycle.js';
++import { generateUuid } from '../../../../base/common/uuid.js';
++import { URI } from '../../../../base/common/uri.js';
++import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
++import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
++import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
++import { createDecorator, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
++import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
++import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
++import { EditorResourceAccessor, IEditorCommandsContext, SideBySideEditor } from '../../../common/editor.js';
++import { EditorInput } from '../../../common/editor/editorInput.js';
++import { IEditorGroup, IEditorGroupsService } from '../../../services/editor/common/editorGroupsService.js';
++import { IEditorService } from '../../../services/editor/common/editorService.js';
++import { ILifecycleService } from '../../../services/lifecycle/common/lifecycle.js';
++
++/**
++ * Tab stacks: tabs grouped in the tab bar under a name and a colour, like grouped tabs in a browser. A stack
++ * collapses to its name and expands again, and the stacks of a workspace are kept with it. ("Editor group"
++ * already means a split of the editor area, so these are called stacks.)
++ */
++
++export const TAB_STACK_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'] as const;
++export type TabStackColor = typeof TAB_STACK_COLORS[number];
++
++export interface ITabStack {
++	readonly id: string;
++	name: string;
++	color: TabStackColor;
++	collapsed: boolean;
++	/** The resources of the stack's tabs, as URI strings. */
++	resources: string[];
++}
++
++export const ITabStacksService = createDecorator<ITabStacksService>('tabStacksService');
++
++export interface ITabStacksService {
++	readonly _serviceBrand: undefined;
++	readonly onDidChange: Event<void>;
++	readonly stacks: readonly ITabStack[];
++	stackOf(editor: EditorInput): ITabStack | undefined;
++	create(name: string, color: TabStackColor, editors: EditorInput[], group: IEditorGroup | undefined): ITabStack;
++	add(stack: ITabStack, editors: EditorInput[], group: IEditorGroup | undefined): void;
++	remove(editors: EditorInput[]): void;
++	update(stack: ITabStack, change: { name?: string; color?: TabStackColor; collapsed?: boolean }): void;
++	ungroup(stack: ITabStack): void;
++}
++
++/** The URI strings of all tabs in a stack, for `resource in tabStackResources` in menus. */
++const TabStackResourcesContext = new RawContextKey<string[]>('tabStackResources', []);
++const TabStacksExistContext = new RawContextKey<boolean>('tabStacksExist', false);
++
++const STORAGE_KEY = 'workbench.editor.tabStacks';
++
++export function tabStackKey(editor: EditorInput): string | undefined {
++	return EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY })?.toString();
++}
++
++export class TabStacksService extends Disposable implements ITabStacksService {
++
++	declare readonly _serviceBrand: undefined;
++
++	private readonly _onDidChange = this._register(new Emitter<void>());
++	readonly onDidChange = this._onDidChange.event;
++
++	private _stacks: ITabStack[] = [];
++	get stacks(): readonly ITabStack[] { return this._stacks; }
++
++	private readonly resourcesContext: IContextKey<string[]>;
++	private readonly existContext: IContextKey<boolean>;
++	private shuttingDown = false;
++
++	constructor(
++		@IStorageService private readonly storageService: IStorageService,
++		@IContextKeyService contextKeyService: IContextKeyService,
++		@IEditorService private readonly editorService: IEditorService,
++		@IEditorGroupsService private readonly editorGroupsService: IEditorGroupsService,
++		@ILifecycleService lifecycleService: ILifecycleService,
++	) {
++		super();
++
++		this.resourcesContext = TabStackResourcesContext.bindTo(contextKeyService);
++		this.existContext = TabStacksExistContext.bindTo(contextKeyService);
++		this.load();
++
++		this._register(lifecycleService.onWillShutdown(() => this.shuttingDown = true));
++
++		// Opening a tab of a collapsed stack expands the stack
++		this._register(this.editorService.onDidActiveEditorChange(() => {
++			const active = this.editorService.activeEditor;
++			const stack = active && this.stackOf(active);
++			if (stack?.collapsed) {
++				this.update(stack, { collapsed: false });
++			}
++		}));
++
++		// A tab that is closed everywhere leaves its stack
++		this._register(this.editorService.onDidCloseEditor(e => {
++			if (this.shuttingDown) {
++				return;
++			}
++			const key = tabStackKey(e.editor);
++			if (key && this._stacks.some(stack => stack.resources.includes(key)) && !this.isOpen(key)) {
++				this.removeKeys([key]);
++			}
++		}));
++	}
++
++	private isOpen(key: string): boolean {
++		return this.editorGroupsService.groups.some(group => group.editors.some(editor => tabStackKey(editor) === key));
++	}
++
++	private load(): void {
++		try {
++			const value = JSON.parse(this.storageService.get(STORAGE_KEY, StorageScope.WORKSPACE, '[]'));
++			if (Array.isArray(value)) {
++				this._stacks = value.filter((stack: ITabStack) => stack && typeof stack.id === 'string' && Array.isArray(stack.resources) && stack.resources.length > 0).map((stack: ITabStack) => ({
++					id: stack.id,
++					name: typeof stack.name === 'string' ? stack.name : '',
++					color: TAB_STACK_COLORS.includes(stack.color) ? stack.color : 'grey',
++					collapsed: stack.collapsed === true,
++					resources: stack.resources.filter(resource => typeof resource === 'string')
++				}));
++			}
++		} catch {
++			this._stacks = [];
++		}
++		this.updateContext();
++	}
++
++	private changed(): void {
++		this._stacks = this._stacks.filter(stack => stack.resources.length > 0);
++		if (this._stacks.length) {
++			this.storageService.store(STORAGE_KEY, JSON.stringify(this._stacks), StorageScope.WORKSPACE, StorageTarget.MACHINE);
++		} else {
++			this.storageService.remove(STORAGE_KEY, StorageScope.WORKSPACE);
++		}
++		this.updateContext();
++		this._onDidChange.fire();
++	}
++
++	private updateContext(): void {
++		this.resourcesContext.set(this._stacks.flatMap(stack => stack.resources));
++		this.existContext.set(this._stacks.length > 0);
++	}
++
++	stackOf(editor: EditorInput): ITabStack | undefined {
++		const key = tabStackKey(editor);
++		return key ? this._stacks.find(stack => stack.resources.includes(key)) : undefined;
++	}
++
++	create(name: string, color: TabStackColor, editors: EditorInput[], group: IEditorGroup | undefined): ITabStack {
++		const stack: ITabStack = { id: generateUuid(), name, color, collapsed: false, resources: [] };
++		this._stacks.push(stack);
++		this.add(stack, editors, group);
++		return stack;
++	}
++
++	add(stack: ITabStack, editors: EditorInput[], group: IEditorGroup | undefined): void {
++		const keys = editors.map(tabStackKey).filter((key): key is string => !!key);
++		for (const other of this._stacks) {
++			other.resources = other.resources.filter(resource => !keys.includes(resource));
++		}
++		for (const key of keys) {
++			stack.resources.push(key);
++		}
++
++		// The stack's tabs sit next to each other: move the new ones after the stack's last tab
++		if (group) {
++			let last = -1;
++			group.editors.forEach((editor, index) => {
++				const key = tabStackKey(editor);
++				if (key && stack.resources.includes(key) && !editors.includes(editor)) {
++					last = index;
++				}
++			});
++			if (last >= 0) {
++				let index = last + 1;
++				for (const editor of editors) {
++					const current = group.getIndexOfEditor(editor);
++					if (current < 0) {
++						continue;
++					}
++					const target = current < index ? index - 1 : index;
++					if (current !== target) {
++						group.moveEditor(editor, group, { index: target, preserveFocus: true });
++					}
++					index = target + 1;
++				}
++			}
++		}
++
++		this.changed();
++	}
++
++	remove(editors: EditorInput[]): void {
++		this.removeKeys(editors.map(tabStackKey).filter((key): key is string => !!key));
++	}
++
++	private removeKeys(keys: string[]): void {
++		for (const stack of this._stacks) {
++			stack.resources = stack.resources.filter(resource => !keys.includes(resource));
++		}
++		this.changed();
++	}
++
++	update(stack: ITabStack, change: { name?: string; color?: TabStackColor; collapsed?: boolean }): void {
++		if (change.name !== undefined) {
++			stack.name = change.name;
++		}
++		if (change.color !== undefined) {
++			stack.color = change.color;
++		}
++		if (change.collapsed !== undefined && change.collapsed !== stack.collapsed) {
++			stack.collapsed = change.collapsed;
++
++			// Like a browser: collapsing the stack of the open tab opens the nearest tab outside it
++			if (stack.collapsed) {
++				for (const group of this.editorGroupsService.groups) {
++					const active = group.activeEditor;
++					if (active && this.stackOf(active) === stack) {
++						const editors = group.editors;
++						const index = editors.indexOf(active);
++						const outside = (editor: EditorInput) => this.stackOf(editor) !== stack;
++						const next = editors.slice(index + 1).find(outside) ?? editors.slice(0, index).reverse().find(outside);
++						if (next) {
++							group.openEditor(next, { preserveFocus: true });
++						}
++					}
++				}
++			}
++		}
++		this.changed();
++	}
++
++	ungroup(stack: ITabStack): void {
++		this._stacks = this._stacks.filter(other => other !== stack);
++		this.changed();
++	}
++}
++
++registerSingleton(ITabStacksService, TabStacksService, InstantiationType.Delayed);
++
++//#region Commands, in the tab's context menu
++
++function resolveEditors(accessor: ServicesAccessor, resource: unknown, context: unknown): { editors: EditorInput[]; group: IEditorGroup | undefined } {
++	const editorGroupsService = accessor.get(IEditorGroupsService);
++	const editorService = accessor.get(IEditorService);
++	const commandContext = context as IEditorCommandsContext | undefined;
++	const group = typeof commandContext?.groupId === 'number' ? editorGroupsService.getGroup(commandContext.groupId) : editorGroupsService.activeGroup;
++	let editor: EditorInput | undefined;
++	if (group && typeof commandContext?.editorIndex === 'number') {
++		editor = group.getEditorByIndex(commandContext.editorIndex);
++	} else if (group && URI.isUri(resource)) {
++		editor = group.editors.find(candidate => tabStackKey(candidate) === resource.toString());
++	} else {
++		editor = editorService.activeEditor;
++	}
++	if (!editor) {
++		return { editors: [], group };
++	}
++
++	// The selected tabs, when the clicked tab is one of them
++	const selected = group?.selectedEditors ?? [];
++	const editors = selected.length > 1 && selected.includes(editor) ? group!.editors.filter(candidate => selected.includes(candidate)) : [editor];
++	return { editors, group };
++}
++
++function colorLabel(color: TabStackColor): string {
++	switch (color) {
++		case 'grey': return localize('tabStackGrey', "Grey");
++		case 'blue': return localize('tabStackBlue', "Blue");
++		case 'red': return localize('tabStackRed', "Red");
++		case 'yellow': return localize('tabStackYellow', "Yellow");
++		case 'green': return localize('tabStackGreen', "Green");
++		case 'pink': return localize('tabStackPink', "Pink");
++		case 'purple': return localize('tabStackPurple', "Purple");
++		case 'cyan': return localize('tabStackCyan', "Cyan");
++		case 'orange': return localize('tabStackOrange', "Orange");
++	}
++}
++
++async function pickColor(quickInputService: IQuickInputService, current?: TabStackColor): Promise<TabStackColor | undefined> {
++	const items: (IQuickPickItem & { color: TabStackColor })[] = TAB_STACK_COLORS.map(color => ({ label: colorLabel(color), color, description: color === current ? localize('tabStackCurrentColor', "current") : undefined }));
++	const pick = await quickInputService.pick(items, { placeHolder: localize('tabStackPickColor', "Pick a colour for the tab stack") });
++	return pick?.color;
++}
++
++const IN_STACK = ContextKeyExpr.in('resource', 'tabStackResources');
++const NOT_IN_STACK = ContextKeyExpr.notIn('resource', 'tabStackResources');
++const MENU_GROUP = '7_tabstack';
++
++registerAction2(class extends Action2 {
++	constructor() {
++		super({
++			id: 'workbench.action.tabStacks.addToNew',
++			title: localize2('tabStacksAddToNew', "Add Tab to New Tab Stack..."),
++			menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 1, when: ContextKeyExpr.and(ContextKeyExpr.has('resource'), NOT_IN_STACK) }
++		});
++	}
++	async run(accessor: ServicesAccessor, resource?: unknown, context?: unknown): Promise<void> {
++		const quickInputService = accessor.get(IQuickInputService);
++		const tabStacksService = accessor.get(ITabStacksService);
++		const { editors, group } = resolveEditors(accessor, resource, context);
++		if (!editors.length) {
++			return;
++		}
++		const name = await quickInputService.input({ prompt: localize('tabStackName', "Name the tab stack (it can be empty)"), placeHolder: localize('tabStackNamePlaceholder', "Name") });
++		if (name === undefined) {
++			return;
++		}
++		const color = TAB_STACK_COLORS[tabStacksService.stacks.length % TAB_STACK_COLORS.length];
++		const picked = await pickColor(quickInputService, color);
++		tabStacksService.create(name.trim(), picked ?? color, editors, group);
++	}
++});
++
++registerAction2(class extends Action2 {
++	constructor() {
++		super({
++			id: 'workbench.action.tabStacks.addTo',
++			title: localize2('tabStacksAddTo', "Add Tab to Tab Stack..."),
++			menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 2, when: ContextKeyExpr.and(ContextKeyExpr.has('resource'), NOT_IN_STACK, TabStacksExistContext) }
++		});
++	}
++	async run(accessor: ServicesAccessor, resource?: unknown, context?: unknown): Promise<void> {
++		const quickInputService = accessor.get(IQuickInputService);
++		const tabStacksService = accessor.get(ITabStacksService);
++		const { editors, group } = resolveEditors(accessor, resource, context);
++		if (!editors.length || !tabStacksService.stacks.length) {
++			return;
++		}
++		const pick = await quickInputService.pick(tabStacksService.stacks.map(stack => ({ label: stack.name || localize('tabStackUnnamed', "(no name)"), description: colorLabel(stack.color), stack })), { placeHolder: localize('tabStackPick', "Pick a tab stack") });
++		if (pick) {
++			tabStacksService.add(pick.stack, editors, group);
++		}
++	}
++});
++
++abstract class StackAction extends Action2 {
++	async run(accessor: ServicesAccessor, resource?: unknown, context?: unknown): Promise<void> {
++		const tabStacksService = accessor.get(ITabStacksService);
++		const { editors, group } = resolveEditors(accessor, resource, context);
++		const stack = editors.length ? tabStacksService.stackOf(editors[0]) : undefined;
++		if (stack) {
++			await this.runOnStack(accessor, tabStacksService, stack, editors, group);
++		}
++	}
++	protected abstract runOnStack(accessor: ServicesAccessor, tabStacksService: ITabStacksService, stack: ITabStack, editors: EditorInput[], group: IEditorGroup | undefined): Promise<void> | void;
++}
++
++registerAction2(class extends StackAction {
++	constructor() {
++		super({ id: 'workbench.action.tabStacks.toggleCollapsed', title: localize2('tabStacksToggle', "Collapse or Expand Tab Stack"), menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 3, when: IN_STACK } });
++	}
++	protected runOnStack(_accessor: ServicesAccessor, service: ITabStacksService, stack: ITabStack): void {
++		service.update(stack, { collapsed: !stack.collapsed });
++	}
++});
++
++registerAction2(class extends StackAction {
++	constructor() {
++		super({ id: 'workbench.action.tabStacks.rename', title: localize2('tabStacksRename', "Rename Tab Stack..."), menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 4, when: IN_STACK } });
++	}
++	protected async runOnStack(accessor: ServicesAccessor, service: ITabStacksService, stack: ITabStack): Promise<void> {
++		const name = await accessor.get(IQuickInputService).input({ prompt: localize('tabStackRename', "Rename the tab stack"), value: stack.name });
++		if (name !== undefined) {
++			service.update(stack, { name: name.trim() });
++		}
++	}
++});
++
++registerAction2(class extends StackAction {
++	constructor() {
++		super({ id: 'workbench.action.tabStacks.changeColor', title: localize2('tabStacksColor', "Change Tab Stack Colour..."), menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 5, when: IN_STACK } });
++	}
++	protected async runOnStack(accessor: ServicesAccessor, service: ITabStacksService, stack: ITabStack): Promise<void> {
++		const color = await pickColor(accessor.get(IQuickInputService), stack.color);
++		if (color) {
++			service.update(stack, { color });
++		}
++	}
++});
++
++registerAction2(class extends StackAction {
++	constructor() {
++		super({ id: 'workbench.action.tabStacks.remove', title: localize2('tabStacksRemove', "Remove Tab from Tab Stack"), menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 6, when: IN_STACK } });
++	}
++	protected runOnStack(_accessor: ServicesAccessor, service: ITabStacksService, _stack: ITabStack, editors: EditorInput[]): void {
++		service.remove(editors);
++	}
++});
++
++registerAction2(class extends StackAction {
++	constructor() {
++		super({ id: 'workbench.action.tabStacks.ungroup', title: localize2('tabStacksUngroup', "Ungroup Tab Stack"), menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 7, when: IN_STACK } });
++	}
++	protected runOnStack(_accessor: ServicesAccessor, service: ITabStacksService, stack: ITabStack): void {
++		service.ungroup(stack);
++	}
++});
++
++registerAction2(class extends StackAction {
++	constructor() {
++		super({ id: 'workbench.action.tabStacks.close', title: localize2('tabStacksClose', "Close Tab Stack"), menu: { id: MenuId.EditorTitleContext, group: MENU_GROUP, order: 8, when: IN_STACK } });
++	}
++	protected async runOnStack(accessor: ServicesAccessor, service: ITabStacksService, stack: ITabStack): Promise<void> {
++		const editorGroupsService = accessor.get(IEditorGroupsService);
++		const resources = [...stack.resources];
++		for (const group of editorGroupsService.groups) {
++			const editors = group.editors.filter(editor => { const key = tabStackKey(editor); return !!key && resources.includes(key); });
++			if (editors.length) {
++				await group.closeEditors(editors);
++			}
++		}
++		service.ungroup(stack);
++	}
++});
++
++//#endregion

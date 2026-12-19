@@ -1,0 +1,16 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/tab-stacks.png",
+      "alt": "VS Code with the tab stacks mod: the tab bar shows a green API stack with users.ts, orders.ts and payments.ts under a green line, a blue UI stack collapsed to its name, and an orange Tests stack with ",
+      "approved": true,
+      "size": 101837,
+      "sha256": "2f39b2b0e2a6692a0970f2322099723cd57ffd551b9fee9a1bb1f2f29ee27cca",
+      "record": {
+        "content": "5d5b35e29f84abcedddecab5148752d4e39e2b45f13eeebdba00d79dc1cfe7f5",
+        "date": "2026-12-19"
+      }
+    }
+  ]
+}
