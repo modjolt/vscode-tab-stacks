@@ -41,7 +41,7 @@ Nothing from the mod runs until you approve it in your own terminal. The link is
 
 **Kept with the folder.** Stacks are saved per workspace and come back, collapsed or not, when you open the folder again. Closing a tab takes it out of its stack, and an empty stack goes away.
 
-**Limits.** A stack holds files: tabs such as Settings or Welcome can't join one. Stacks are drawn in the normal tab bar, not with `workbench.editor.showTabs` set to `single` or `none`. A tab dragged away from its stack stays in it. It is a change to the source, so it works in a VS Code you build yourself (Code - OSS), not in the one downloaded from Microsoft. Code - OSS does not come set up for Microsoft's extension marketplace.
+**Limits.** A tab joins a stack by the file it shows, so a tab with no file behind it can't join one. Stacks are drawn in the normal tab bar, not with `workbench.editor.showTabs` set to `single` or `none`. A tab dragged away from its stack stays in it. It is a change to the source, so it works in a VS Code you build yourself (Code - OSS), not in the one downloaded from Microsoft. Code - OSS does not come set up for Microsoft's extension marketplace.
 
 **Without ModJolt.** It is an ordinary patch. With Node.js 24.22.3 and pnpm:
 
